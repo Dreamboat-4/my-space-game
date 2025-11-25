@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太空探险者</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .game-container {
+            position: relative;
+            width: 800px;
+            max-width: 95vw;
+            margin: 20px auto;
+            text-align: center;
+        }
+
+        .game-header {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00c9ff, #92fe9d);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 10px rgba(0, 201, 255, 0.5);
+        }
+
+        .game-stats {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 15px;
+            font-size: 1.2rem;
+        }
+
+        .stat {
+            background: rgba(0, 0, 0, 0.3);
+            padding: 8px 15px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .game-canvas-container {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+            border: 2px solid rgba(255, 255, 255, 0.1);
+        }
+
+        canvas {
+            background: #000;
+            display: block;
+        }
+
+        .controls {
+            margin-top: 20px;
+            padding: 15px;
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 10px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .key {
+            width: 50px;
+            height: 50px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 5px;
+            font-weight: bold;
+            box-shadow: 0 4px 0 rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .key-row {
+            display: flex;
+        }
+
+        .game-over, .game-start {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            border-radius: 10px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        button {
+            background: linear-gradient(90deg, #00c9ff, #92fe9d);
+            border: none;
+            padding: 12px 30px;
+            font-size: 1.2rem;
+            border-radius: 30px;
+            margin-top: 20px;
+            cursor: pointer;
+            color: #000;
+            font-weight: bold;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .instructions {
+            max-width: 600px;
+            margin-top: 20px;
+            line-height: 1.6;
+            background: rgba(0, 0, 0, 0.3);
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        .life-container {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .life {
+            width: 20px;
+            height: 20px;
+            background: #ff4757;
+            border-radius: 50%;
+            box-shadow: 0 0 5px #ff4757;
+        }
+
+        @media (max-width: 600px) {
+            .game-stats {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="game-container">
+    <div class="game-header">
+        <h1>太空探险者</h1>
+        <div class="game-stats">
+            <div class="stat">分数: <span id="score">0</span></div>
+            <div class="stat">等级: <span id="level">1</span></div>
+            <div class="stat life-container">
+                生命:
+                <div id="lives">
+                    <div class="life"></div>
+                    <div class="life"></div>
+                    <div class="life"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="game-canvas-container">
+        <canvas id="gameCanvas" width="800" height="500"></canvas>
+
+        <div id="gameStart" class="game-start">
+            <h2>太空探险者</h2>
+            <p>收集能量晶体，避开陨石！</p>
+            <button id="startButton">开始游戏</button>
+        </div>
+
+        <div id="gameOver" class="game-over hidden">
+            <h2>游戏结束</h2>
+            <p>你的最终得分: <span id="finalScore">0</span></p>
+            <button id="restartButton">再玩一次</button>
+        </div>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <h3>移动控制</h3>
+            <div class="key-row">
+                <div class="key">W</div>
+            </div>
+            <div class="key-row">
+                <div class="key">A</div>
+                <div class="key">S</div>
+                <div class="key">D</div>
+            </div>
+        </div>
+
+        <div class="control-group">
+            <h3>动作控制</h3>
+            <div class="key-row">
+                <div class="key">空格</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="instructions">
+        <h3>游戏说明</h3>
+        <p>使用 <strong>W A S D</strong> 键控制飞船移动，<strong>空格键</strong>发射激光摧毁陨石。</p>
+        <p>收集蓝色能量晶体获得分数，避开红色陨石否则会损失生命值。</p>
+        <p>每收集10个能量晶体提升一个等级，游戏难度会随之增加。</p>
+    </div>
+</div>
+
+<script>
+    // 获取Canvas和上下文
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    // 游戏状态
+    let gameRunning = false;
+    let score = 0;
+    let level = 1;
+    let lives = 3;
+
+    // 玩家飞船
+    const player = {
+        x: canvas.width / 2,
+        y: canvas.height - 50,
+        width: 40,
+        height: 50,
+        speed: 5,
+        color: '#00c9ff',
+        lasers: [],
+        lastShot: 0,
+        shotDelay: 300 // 射击延迟(ms)
+    };
+
+    // 能量晶体
+    const crystals = [];
+    const crystalSpawnRate = 60; // 每60帧生成一个晶体
+
+    // 陨石
+    const asteroids = [];
+    const asteroidSpawnRate = 120; // 每120帧生成一个陨石
+
+    // 按键状态
+    const keys = {
+        w: false,
+        a: false,
+        s: false,
+        d: false,
+        ' ': false
+    };
+
+    // 游戏元素
+    const gameStart = document.getElementById('gameStart');
+    const gameOver = document.getElementById('gameOver');
+    const startButton = document.getElementById('startButton');
+    const restartButton = document.getElementById('restartButton');
+    const scoreDisplay = document.getElementById('score');
+    const levelDisplay = document.getElementById('level');
+    const livesDisplay = document.getElementById('lives');
+    const finalScore = document.getElementById('finalScore');
+
+    // 初始化游戏
+    function initGame() {
+        score = 0;
+        level = 1;
+        lives = 3;
+        player.x = canvas.width / 2;
+        player.y = canvas.height - 50;
+        player.lasers = [];
+        crystals.length = 0;
+        asteroids.length = 0;
+
+        updateDisplays();
+        gameStart.classList.add('hidden');
+        gameOver.classList.add('hidden');
+        gameRunning = true;
+
+        // 开始游戏循环
+        requestAnimationFrame(gameLoop);
+    }
+
+    // 更新显示
+    function updateDisplays() {
+        scoreDisplay.textContent = score;
+        levelDisplay.textContent = level;
+
+        // 更新生命显示
+        livesDisplay.innerHTML = '';
+        for (let i = 0; i < lives; i++) {
+            const life = document.createElement('div');
+            life.className = 'life';
+            livesDisplay.appendChild(life);
+        }
+    }
+
+    // 绘制玩家飞船
+    function drawPlayer() {
+        ctx.save();
+        ctx.translate(player.x, player.y);
+
+        // 飞船主体
+        ctx.fillStyle = player.color;
+        ctx.beginPath();
+        ctx.moveTo(0, -player.height/2);
+        ctx.lineTo(-player.width/2, player.height/2);
+        ctx.lineTo(player.width/2, player.height/2);
+        ctx.closePath();
+        ctx.fill();
+
+        // 飞船引擎效果
+        ctx.fillStyle = '#ff9f43';
+        ctx.beginPath();
+        ctx.ellipse(0, player.height/2 + 5, 8, 15, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+    }
+
+    // 绘制能量晶体
+    function drawCrystals() {
+        crystals.forEach(crystal => {
+            ctx.save();
+            ctx.translate(crystal.x, crystal.y);
+
+            // 晶体闪烁效果
+            const alpha = 0.7 + 0.3 * Math.sin(Date.now() / 200);
+            ctx.fillStyle = `rgba(0, 201, 255, ${alpha})`;
+
+            // 绘制晶体
+            ctx.beginPath();
+            ctx.moveTo(0, -crystal.size);
+            ctx.lineTo(-crystal.size, 0);
+            ctx.lineTo(0, crystal.size);
+            ctx.lineTo(crystal.size, 0);
+            ctx.closePath();
+            ctx.fill();
+
+            // 晶体内部光点
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+            ctx.beginPath();
+            ctx.arc(0, 0, crystal.size/3, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.restore();
+        });
+    }
+
+    // 绘制陨石
+    function drawAsteroids() {
+        asteroids.forEach(asteroid => {
+            ctx.save();
+            ctx.translate(asteroid.x, asteroid.y);
+            ctx.rotate(asteroid.rotation);
+
+            // 陨石主体
+            ctx.fillStyle = asteroid.color;
+            ctx.beginPath();
+            ctx.arc(0, 0, asteroid.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // 陨石表面纹理
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            for (let i = 0; i < 5; i++) {
+                const angle = (i / 5) * Math.PI * 2;
+                const craterX = Math.cos(angle) * asteroid.radius * 0.5;
+                const craterY = Math.sin(angle) * asteroid.radius * 0.5;
+                ctx.beginPath();
+                ctx.arc(craterX, craterY, asteroid.radius * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            ctx.restore();
+        });
+    }
+
+    // 绘制激光
+    function drawLasers() {
+        player.lasers.forEach(laser => {
+            ctx.save();
+            ctx.translate(laser.x, laser.y);
+
+            // 激光光束
+            ctx.fillStyle = '#ff9f43';
+            ctx.fillRect(-2, -10, 4, 20);
+
+            // 激光光晕
+            const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 10);
+            gradient.addColorStop(0, 'rgba(255, 159, 67, 0.8)');
+            gradient.addColorStop(1, 'rgba(255, 159, 67, 0)');
+            ctx.fillStyle = gradient;
+            ctx.fillRect(-10, -15, 20, 30);
+
+            ctx.restore();
+        });
+    }
+
+    // 生成能量晶体
+    function spawnCrystal() {
+        crystals.push({
+            x: Math.random() * (canvas.width - 30) + 15,
+            y: -20,
+            size: 15,
+            speed: 2 + Math.random() * 2
+        });
+    }
+
+    // 生成陨石
+    function spawnAsteroid() {
+        const radius = 20 + Math.random() * 20;
+        asteroids.push({
+            x: Math.random() * (canvas.width - radius * 2) + radius,
+            y: -radius,
+            radius: radius,
+            speed: 1 + Math.random() * 2 + level * 0.2,
+            rotation: 0,
+            rotationSpeed: (Math.random() - 0.5) * 0.05,
+            color: `hsl(${Math.random() * 30}, 70%, 40%)` // 红色系
+        });
+    }
+
+    // 发射激光
+    function shootLaser() {
+        const now = Date.now();
+        if (now - player.lastShot > player.shotDelay) {
+            player.lasers.push({
+                x: player.x,
+                y: player.y - player.height/2,
+                speed: 8
+            });
+            player.lastShot = now;
+        }
+    }
+
+    // 更新游戏状态
+    function updateGame() {
+        // 移动玩家
+        if (keys.w && player.y > player.height/2) player.y -= player.speed;
+        if (keys.s && player.y < canvas.height - player.height/2) player.y += player.speed;
+        if (keys.a && player.x > player.width/2) player.x -= player.speed;
+        if (keys.d && player.x < canvas.width - player.width/2) player.x += player.speed;
+
+        // 发射激光
+        if (keys[' ']) shootLaser();
+
+        // 生成能量晶体
+        if (Math.random() < 1/crystalSpawnRate) spawnCrystal();
+
+        // 生成陨石
+        if (Math.random() < 1/(asteroidSpawnRate - level * 10)) spawnAsteroid();
+
+        // 更新能量晶体位置
+        for (let i = crystals.length - 1; i >= 0; i--) {
+            crystals[i].y += crystals[i].speed;
+
+            // 检测收集晶体
+            const dx = player.x - crystals[i].x;
+            const dy = player.y - crystals[i].y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < player.width/2 + crystals[i].size) {
+                crystals.splice(i, 1);
+                score += 10;
+
+                // 每100分升一级
+                if (score % 100 === 0) {
+                    level++;
+                }
+
+                updateDisplays();
+                continue;
+            }
+
+            // 移除超出屏幕的晶体
+            if (crystals[i].y > canvas.height + 20) {
+                crystals.splice(i, 1);
+            }
+        }
+
+        // 更新陨石位置
+        for (let i = asteroids.length - 1; i >= 0; i--) {
+            asteroids[i].y += asteroids[i].speed;
+            asteroids[i].rotation += asteroids[i].rotationSpeed;
+
+            // 检测碰撞
+            const dx = player.x - asteroids[i].x;
+            const dy = player.y - asteroids[i].y;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+
+            if (distance < player.width/2 + asteroids[i].radius) {
+                asteroids.splice(i, 1);
+                lives--;
+                updateDisplays();
+
+                if (lives <= 0) {
+                    endGame();
+                }
+                continue;
+            }
+
+            // 移除超出屏幕的陨石
+            if (asteroids[i].y > canvas.height + asteroids[i].radius) {
+                asteroids.splice(i, 1);
+            }
+        }
+
+        // 更新激光位置
+        for (let i = player.lasers.length - 1; i >= 0; i--) {
+            player.lasers[i].y -= player.lasers[i].speed;
+
+            // 检测激光击中陨石
+            for (let j = asteroids.length - 1; j >= 0; j--) {
+                const dx = player.lasers[i].x - asteroids[j].x;
+                const dy = player.lasers[i].y - asteroids[j].y;
+                const distance = Math.sqrt(dx * dx + dy * dy);
+
+                if (distance < asteroids[j].radius) {
+                    // 击中陨石
+                    asteroids.splice(j, 1);
+                    player.lasers.splice(i, 1);
+                    score += 5;
+                    updateDisplays();
+                    break;
+                }
+            }
+
+            // 移除超出屏幕的激光
+            if (player.lasers[i] && player.lasers[i].y < -10) {
+                player.lasers.splice(i, 1);
+            }
+        }
+    }
+
+    // 绘制背景星空
+    function drawBackground() {
+        // 绘制深空背景
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // 绘制星空
+        ctx.fillStyle = 'white';
+        for (let i = 0; i < 100; i++) {
+            const x = Math.random() * canvas.width;
+            const y = Math.random() * canvas.height;
+            const size = Math.random() * 2;
+            ctx.beginPath();
+            ctx.arc(x, y, size, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        // 绘制远处星云
+        ctx.fillStyle = 'rgba(30, 30, 80, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(canvas.width * 0.7, canvas.height * 0.3, 150, 100, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = 'rgba(80, 30, 60, 0.3)';
+        ctx.beginPath();
+        ctx.ellipse(canvas.width * 0.3, canvas.height * 0.7, 120, 80, 0, 0, Math.PI * 2);
+        ctx.fill();
+    }
+
+    // 游戏循环
+    function gameLoop() {
+        if (!gameRunning) return;
+
+        updateGame();
+
+        // 绘制游戏
+        drawBackground();
+        drawCrystals();
+        drawAsteroids();
+        drawLasers();
+        drawPlayer();
+
+        requestAnimationFrame(gameLoop);
+    }
+
+    // 结束游戏
+    function endGame() {
+        gameRunning = false;
+        finalScore.textContent = score;
+        gameOver.classList.remove('hidden');
+    }
+
+    // 事件监听
+    startButton.addEventListener('click', initGame);
+    restartButton.addEventListener('click', initGame);
+
+    // 键盘控制
+    window.addEventListener('keydown', (e) => {
+        const key = e.key.toLowerCase();
+        if (keys.hasOwnProperty(key)) {
+            keys[key] = true;
+            e.preventDefault();
+        }
+    });
+
+    window.addEventListener('keyup', (e) => {
+        const key = e.key.toLowerCase();
+        if (keys.hasOwnProperty(key)) {
+            keys[key] = false;
+            e.preventDefault();
+        }
+    });
+</script>
+</body>
+</html>
